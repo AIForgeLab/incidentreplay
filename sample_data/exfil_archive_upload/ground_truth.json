@@ -1,0 +1,8 @@
+{
+  "scenario": "exfil_archive_upload",
+  "expected_rules": [
+    "R007",
+    "R008"
+  ],
+  "description": "Finance data archived with 7-Zip, uploaded with curl, Security log cleared."
+}

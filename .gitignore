@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+backend/data/
+backend/storage/
+docs/demo/_raw/

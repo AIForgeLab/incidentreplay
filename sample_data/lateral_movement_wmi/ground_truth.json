@@ -1,0 +1,8 @@
+{
+  "scenario": "lateral_movement_wmi",
+  "expected_rules": [
+    "R003",
+    "R005"
+  ],
+  "description": "SMB logon burst, WMI-spawned cmd, PsExec-style service, new local administrator."
+}

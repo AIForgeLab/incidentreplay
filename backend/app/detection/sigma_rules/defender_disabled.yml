@@ -1,0 +1,17 @@
+title: Windows Defender Real-Time Protection Disabled via PowerShell
+id: 5a1c0002-defender-off
+description: Set-MpPreference with DisableRealtimeMonitoring turns off AV protection.
+status: experimental
+tags:
+  - attack.defense_evasion
+  - attack.t1562.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    CommandLine|contains|all:
+      - 'Set-MpPreference'
+      - 'DisableRealtimeMonitoring'
+  condition: selection
+level: high

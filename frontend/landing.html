@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IncidentReplay - evidence-backed incident reconstruction</title><link rel="stylesheet" href="/static/css/app.css">
+<style>.hero{padding:64px 0 34px;max-width:860px}.hero h1{font-size:42px;line-height:1.12;letter-spacing:-.8px}.hero p{font-size:18px;color:var(--mut)}
+.eyebrow{display:inline-block;font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--brass);margin-bottom:12px}
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;counter-reset:s}.loop div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;counter-increment:s}
+.loop div:before{content:counter(s);display:block;color:var(--acc);font-weight:700;font-size:20px}
+.shot{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:12px;margin:34px 0;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.shot>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;min-height:220px}
+.shot h4{margin:0 0 8px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)}
+.shot .ev{font-family:var(--mono);font-size:11.5px;padding:4px 6px;border-radius:5px;margin-bottom:4px;background:var(--panel2)}.shot .ev.hl{outline:1px solid var(--brass)}
+.shot .cl{border-left:3px solid var(--ok);padding:4px 8px;margin:6px 0;background:var(--panel2);border-radius:0 6px 6px 0}.shot .cl.inf{border-color:var(--med)}
+.shot .bar{height:8px;border-radius:4px;background:var(--line);margin:7px 0}.shot .bar.a{background:var(--acc);width:60%}
+@media(max-width:760px){.shot{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="top"><a class="brand" href="/">Incident<b>Replay</b></a><span class="sp"></span><button class="btn sm" id="theme">Theme</button><a class="btn p" href="/app">Open workspace</a></header>
+<main>
+<section class="hero"><span class="eyebrow">Digital forensics &amp; incident response</span><h1>From raw logs to an evidence-backed incident story.</h1>
+<p>IncidentReplay reconstructs security incidents from logs and telemetry into an evidence-backed attack story, response plan, and professional forensic report.</p>
+<p><a class="btn p" href="/app#/" id="try">Try demo case</a></p></section>
+<h2>The investigation loop</h2>
+<div class="loop"><div><b>Upload</b><br><span class="mut">Windows logs, hashed on arrival</span></div><div><b>Normalize</b><br><span class="mut">One event schema</span></div><div><b>Detect</b><br><span class="mut">Deterministic rules, MITRE ATT&amp;CK</span></div><div><b>Reconstruct</b><br><span class="mut">Timeline and attack chain</span></div><div><b>Explain</b><br><span class="mut">Narrative engine citing event IDs</span></div><div><b>Verify</b><br><span class="mut">Code checks every citation</span></div><div><b>Report</b><br><span class="mut">PDF / DOCX after analyst approval</span></div></div>
+<div class="shot" aria-label="Product preview: raw events, cited explanation and report"><div><h4>Raw events</h4><div class="ev">09:12:09 file_create chrome.exe invoice.zip</div><div class="ev hl">09:12:50 process_create invoice.exe</div><div class="ev hl">09:13:02 powershell.exe -enc JABz...</div><div class="ev">09:13:20 schtasks /create WindowsUpdateCheck</div><div class="ev">09:14:04 connect 203.0.113.50:443</div></div><div><h4>Attack story</h4><b>At 09:13:02 UTC, 53 seconds after the previous step</b>, a script interpreter ran with suspicious options.<div class="cl"><span class="tag fact">Fact · High</span> powershell.exe was started by invoice.exe with an encoded command <span class="cite">E2289</span></div><div class="cl inf"><span class="tag inference">Inference · Medium</span> Consistent with MITRE ATT&amp;CK T1059.001</div></div><div><h4>Report</h4><b>Executive summary</b><div class="bar a"></div><div class="bar"></div><div class="bar" style="width:80%"></div><b>Containment</b><div class="bar"></div><div class="bar" style="width:70%"></div><span class="sev high">High</span> <span class="pill">PDF · DOCX</span></div></div>
+<div class="grid g2"><div class="card"><h2>Rules decide, the engine explains</h2>Detections are reproducible code. A built-in narrative engine (ATT&amp;CK knowledge base + report templates) turns them into a readable story. No API key, no model inventing findings.</div>
+<div class="card"><h2>Every claim is checkable</h2>Claims cite stored event IDs such as E123. Code rejects citations that do not exist and flags claims the cited events do not support.</div>
+<div class="card"><h2>Fact vs inference</h2>Each statement is labelled and carries a Low, Medium or High confidence. The analyst accepts, edits or rejects each one.</div>
+<div class="card"><h2>Private by design</h2>Fully offline: evidence, analysis and reports never leave the machine. Plugging in an external LLM is optional, and redaction is available if you do.</div></div>
+<p class="mut">IncidentReplay assists analysis and does not guarantee detection or provide legal conclusions. Use synthetic or public data only.</p>
+</main>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("ir-theme")||"light"}catch(e){}
+document.getElementById("theme").onclick=function(){var r=document.documentElement,n=r.dataset.theme==="dark"?"light":"dark";r.dataset.theme=n;try{localStorage.setItem("ir-theme",n)}catch(e){}};
+document.getElementById("try").onclick=function(e){e.preventDefault();fetch("/api/v1/demo/load",{method:"POST"}).then(r=>r.json()).then(c=>{location.href="/app#/case/"+c.id}).catch(()=>{location.href="/app"})};</script>
+</body></html>

@@ -1,0 +1,11 @@
+{
+  "scenario": "phishing_to_persistence",
+  "expected_rules": [
+    "R001",
+    "R002",
+    "R004",
+    "R006",
+    "R009"
+  ],
+  "description": "Phishing download -> invoice.exe -> encoded PowerShell -> scheduled task -> beaconing -> LSASS access."
+}
