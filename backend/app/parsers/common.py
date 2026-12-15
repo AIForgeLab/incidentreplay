@@ -14,12 +14,18 @@ VALID_TYPES = {
     "process_create", "network_connect", "file_create", "registry_set", "logon", "logon_failed",
     "scheduled_task", "service_install", "group_change", "log_cleared", "process_access",
     "dns_query", "time_change", "other",
+    # Sysmon event types that must not be mistaken for process starts
+    "process_terminate", "remote_thread", "image_load", "driver_load", "pipe_event", "wmi_event", "file_delete",
+    "file_timestomp", "file_stream", "raw_access_read", "process_tampering", "clipboard",
 }
 
 SYSMON_TYPES = {
-    1: "process_create", 3: "network_connect", 10: "process_access", 11: "file_create",
-    12: "registry_set", 13: "registry_set", 14: "registry_set", 22: "dns_query",
+    1: "process_create", 2: "file_timestomp", 3: "network_connect", 5: "process_terminate", 6: "driver_load", 7: "image_load",
+    8: "remote_thread", 9: "raw_access_read", 10: "process_access", 11: "file_create", 12: "registry_set", 13: "registry_set",
+    14: "registry_set", 15: "file_stream", 17: "pipe_event", 18: "pipe_event", 19: "wmi_event", 20: "wmi_event", 21: "wmi_event",
+    22: "dns_query", 23: "file_delete", 24: "clipboard", 25: "process_tampering", 26: "file_delete",
 }
+SECURITY_CHANNELS = ("security", "system")
 SECURITY_TYPES = {
     4624: "logon", 4625: "logon_failed", 4688: "process_create", 4698: "scheduled_task",
     4697: "service_install", 7045: "service_install", 4732: "group_change", 4728: "group_change",
@@ -175,6 +181,7 @@ def map_record(flat: dict) -> dict:
         "target_image": _s(g("targetimage", "target_image")),
     }
     extra: dict[str, Any] = {}
+    channel = (_s(g("channel")) or "").lower()
 
     # --- process / parent
     image = _s(g("image", "newprocessname", "process_path", "processpath", "exe", "executable", "processimage", "sourceimage"))
@@ -237,6 +244,13 @@ def map_record(flat: dict) -> dict:
         extra["changing_process"] = _s(g("processname"))
         ev["process_path"] = ev["process_path"] or extra["changing_process"]
         ev["process_name"] = ev["process_name"] or basename(extra["changing_process"])
+    if code == 4688 and (not channel or channel == "security"):
+        # Security 4688: ProcessId is the CREATOR (parent); NewProcessId is the new process
+        ev["process_id"] = to_int(g("newprocessid")) if g("newprocessid") is not None else ev["process_id"]
+        ev["parent_process_id"] = to_int(g("processid")) if g("newprocessid") is not None else ev["parent_process_id"]
+        ppath = _s(g("parentprocessname"))
+        if ppath:
+            ev["parent_process_path"], ev["parent_process_name"] = ppath, basename(ppath)
     if code in (12, 13, 14):
         extra["registry_action"] = _s(g("eventtype"))
         extra["details"] = _s(g("details"))
@@ -249,10 +263,15 @@ def map_record(flat: dict) -> dict:
     ev["extra"] = {k: v for k, v in extra.items() if v is not None}
 
     # --- event type
-    etype = SYSMON_TYPES.get(code) if code is not None and code < 100 else None
-    etype = etype or (SECURITY_TYPES.get(code) if code is not None else None)
+    # Event IDs are only unique within a log channel (BITS event 3 is not Sysmon event 3), so the tables apply only to their
+    # own channel. Records without a channel (generic JSON/CSV exports) keep the previous best-effort behaviour.
+    etype = SYSMON_TYPES.get(code) if code is not None and code < 100 and (not channel or "sysmon" in channel) else None
+    if not etype and code is not None and (not channel or channel in SECURITY_CHANNELS):
+        etype = SECURITY_TYPES.get(code)
     if not etype and explicit_type in VALID_TYPES:
         etype = explicit_type
+    if not etype and channel:
+        etype = "other"  # known log channel, unmapped event ID: do not guess from field names
     if not etype:
         if ev["dst_ip"] or ev["dst_port"]:
             etype = "network_connect"

@@ -34,10 +34,11 @@ The story and the *Ask the Case* assistant are produced by `backend/app/ai/narra
 
 ## Tests, evaluation
 ```bash
-cd backend && python -m pytest -q            # 108 tests
+cd backend && python -m pytest -q            # 117 tests
 python -m mypy app --ignore-missing-imports
 python scripts/evaluate.py --write ../docs/detection_accuracy.md
 python scripts/generate_sample.py            # writes ../sample_data
+python scripts/evaluate_public.py --dataset <EVTX-ATTACK-SAMPLES> --write ../docs/public_dataset_accuracy.md
 ```
 **Demo video:** [docs/demo/incidentreplay_demo.mp4](docs/demo/incidentreplay_demo.mp4) (3 min, captioned). Re-record it against a running server with `pip install playwright`, `python -m playwright install ffmpeg`, then `python scripts/record_demo.py` (uses the installed Microsoft Edge).
 
@@ -57,12 +58,12 @@ This was built in an environment without package installs, so these were substit
 ## Limitations
 - The optional remote LLM providers are unit-tested against a fake server only.
 - The offline engine's wording comes from templates, so it is consistent but less varied than a language model.
-- Binary `.evtx` parsing is untested for the same reason.
+- On the public EVTX-ATTACK-SAMPLES dataset all 278 `.evtx` files parse, but only **12 of 261 (5%)** are detected with their expected ATT&CK tactic: rule coverage is narrow. See [docs/detection_accuracy.md](docs/detection_accuracy.md).
 - Detection results on synthetic data are a regression check, not a benchmark; thresholds were tuned once after a false positive (disclosed in the accuracy doc).
 - Single-user, local only. No auth. Do not expose it to a network.
 - Out of scope by design: EDR agent, real-time streaming, malware sandbox, autonomous remediation, multi-cloud, deep PCAP analysis.
 
 ## Roadmap
-Auth and multi-analyst audit, more Sigma coverage, Linux/macOS log sources, evaluation against EVTX-ATTACK-SAMPLES and OTRF datasets, Next.js front end.
+Close the coverage gaps found on EVTX-ATTACK-SAMPLES (privilege escalation, Kerberos/DC credential access, defence evasion) and validate on OTRF Security-Datasets, broader Sigma support, auth and multi-analyst audit, Linux/macOS log sources.
 
 Licensed MIT.

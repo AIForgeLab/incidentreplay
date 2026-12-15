@@ -221,3 +221,32 @@ def test_upload_size_limit(monkeypatch):
     with pytest.raises(ApiError) as e:
         asyncio.run(ingest.save_upload_stream(cid, Up()))
     assert e.value.status == 413
+
+
+# ------------------------------------------------------------------ channel-aware event typing (found on EVTX-ATTACK-SAMPLES)
+SYSMON = "Microsoft-Windows-Sysmon/Operational"
+
+
+@pytest.mark.parametrize("code,expected", [(1, "process_create"), (5, "process_terminate"), (8, "remote_thread"),
+                                           (18, "pipe_event"), (7, "image_load"), (10, "process_access")])
+def test_sysmon_ids_are_not_all_process_starts(code, expected):
+    ev = map_record(flatten({"EventID": code, "Channel": SYSMON, "Image": "C:\\Windows\\System32\\rundll32.exe", "UtcTime": "2026-01-01 00:00:00"}))
+    assert ev["event_type"] == expected
+
+
+def test_same_event_id_in_another_channel_is_not_sysmon():
+    ev = map_record(flatten({"EventID": 3, "Channel": "Microsoft-Windows-Bits-Client/Operational", "Image": "C:\\x.exe"}))
+    assert ev["event_type"] == "other"
+    ev = map_record(flatten({"EventID": 4104, "Channel": "Microsoft-Windows-PowerShell/Operational", "Path": "C:\\a.ps1"}))
+    assert ev["event_type"] == "other"
+
+
+def test_records_without_channel_keep_best_effort_typing():
+    assert map_record(flatten({"EventID": 1, "Image": "C:\\a.exe"}))["event_type"] == "process_create"
+    assert map_record(flatten({"Image": "C:\\a.exe", "CommandLine": "a.exe /x"}))["event_type"] == "process_create"
+
+
+def test_security_4688_process_ids_are_not_swapped():
+    ev = map_record(flatten({"EventID": 4688, "Channel": "Security", "NewProcessName": "C:\\Windows\\System32\\cmd.exe",
+                             "NewProcessId": "0x1a2", "ProcessId": "0x10", "ParentProcessName": "C:\\Windows\\explorer.exe"}))
+    assert (ev["event_type"], ev["process_id"], ev["parent_process_id"], ev["parent_process_name"]) == ("process_create", 0x1a2, 0x10, "explorer.exe")
